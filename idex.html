@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Lost Artifacts</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-4 font-inter bg-gray-900 text-gray-100">
+
+  <div class="main-container grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Game Log + Input -->
+    <div class="game-container col-span-2 flex flex-col bg-gray-800 rounded-2xl shadow p-4">
+      <div id="game-log" class="game-log flex-1 overflow-y-auto bg-gray-900 p-3 rounded-lg mb-4"></div>
+      
+      <div class="input-area flex gap-2">
+        <input type="text" 
+               id="command-input" 
+               placeholder="Type your command..." 
+               autofocus
+               class="flex-1 p-2 rounded-lg text-black">
+        <button id="submit-button" 
+                class="px-4 py-2 bg-blue-500 rounded-lg hover:bg-blue-600">Go</button>
+        <button id="attack-button" 
+                style="display:none;" 
+                class="px-4 py-2 bg-red-500 rounded-lg hover:bg-red-600">Attack</button>
+      </div>
+    </div>
+
+    <!-- Side Panels -->
+    <div class="side-panels-container flex flex-col gap-4">
+      <div class="side-panels-inner-container grid grid-cols-1 gap-4">
+        <!-- Exits -->
+        <div class="side-panel bg-gray-800 rounded-2xl shadow p-4">
+          <h2 class="text-xl font-bold mb-4">Available Exits</h2>
+          <ul id="exit-list" class="list-none space-y-2">
+            <!-- Exits will be dynamically added -->
+          </ul>
+        </div>
+        <!-- Inventory -->
+        <div class="side-panel bg-gray-800 rounded-2xl shadow p-4">
+          <h2 class="text-xl font-bold mb-4">Inventory</h2>
+          <ul id="inventory-list" class="list-none space-y-2">
+            <!-- Inventory items will be dynamically added -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Health & Combat -->
+      <div class="side-panel bg-gray-800 rounded-2xl shadow p-4">
+        <h2 class="text-xl font-bold mb-2">Health & Combat Status</h2>
+        
+        <div class="w-full">
+          <p class="text-lg font-semibold mb-1">Your Health</p>
+          <div class="health-bar-container bg-gray-700 rounded-lg overflow-hidden">
+            <div id="player-health-bar" 
+                 class="health-bar bg-green-500 text-center text-xs font-bold text-black"
+                 style="width:100%;">100 HP</div>
+          </div>
+        </div>
+
+        <div id="enemy-health-container" class="w-full mt-4" style="display: none;">
+          <p class="text-lg font-semibold mb-1"><span id="enemy-name"></span>'s Health</p>
+          <div class="health-bar-container bg-gray-700 rounded-lg overflow-hidden">
+            <div id="enemy-health-bar" 
+                 class="health-bar bg-red-500 text-center text-xs font-bold text-black"
+                 style="width:100%;">100 HP</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
