@@ -13,7 +13,7 @@ export const locations = {
         enemy: { name: "orc", health: 30 }
     },
     treasureChamber: {
-        description: "You have arrived at the treasure chamber! A large, ornate chest sits in the center...",
+        description: "After countless obstacles and fierce trials, you finally reach the grand chamber. There, Princess Sadia awaits — her eyes filled with relief and gratitude as you step forward, the hero who braved every danger to save her...",
         exits: { south: "darkCorridor" },
         items: ["an ancient scroll"]
     },

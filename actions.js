@@ -3,7 +3,15 @@ import { player } from './player.js';
 import { locations } from './locations.js';
 import { items } from './items.js';
 
-export function handleCommand(command, writeToLog, displayCurrentLocation, updateExitList, updateInventoryList, updateHealthDisplay, toggleCombatButtons) {
+export function handleCommand(
+    command,
+    writeToLog,
+    displayCurrentLocation,
+    updateExitList,
+    updateInventoryList,
+    updateHealthDisplay,
+    toggleCombatUI
+) {
     command = command.trim().toLowerCase();
     writeToLog(`\n> ${command}`, "prompt");
 
@@ -16,18 +24,14 @@ export function handleCommand(command, writeToLog, displayCurrentLocation, updat
         return;
     }
 
-    if (player.isFighting && (verb === "go" || verb === "take" || verb === "use")) {
+    if (player.isFighting && (verb === "go" || verb === "take")) {
         writeToLog("You can't do that while you're fighting!", "error");
         return;
     }
 
     switch (verb) {
         case "look":
-            if (noun === "") {
-                displayCurrentLocation();
-            } else {
-                writeToLog("I'm not sure what you want to look at.", "error");
-            }
+            noun === "" ? displayCurrentLocation() : writeToLog("I'm not sure what you want to look at.", "error");
             break;
 
         case "go":
@@ -57,8 +61,21 @@ export function handleCommand(command, writeToLog, displayCurrentLocation, updat
         case "use":
             if (player.inventory.includes(noun)) {
                 if (items[noun] && typeof items[noun].use === "function") {
-                    items[noun].use(player, locations, writeToLog, updateExitList, updateInventoryList);
-                    updateHealthDisplay();
+                    if (player.isFighting) {
+                        handleCombatTurn(
+                            { type: "useItem", item: noun },
+                            player.currentEnemy,
+                            writeToLog,
+                            updateHealthDisplay,
+                            displayCurrentLocation,
+                            toggleCombatUI,
+                            updateInventoryList,
+                            updateExitList
+                        );
+                    } else {
+                        items[noun].use(player, locations, writeToLog, updateExitList, updateInventoryList);
+                        updateHealthDisplay();
+                    }
                 } else {
                     writeToLog(`You can't seem to use the ${noun} here.`, "error");
                 }
@@ -68,49 +85,135 @@ export function handleCommand(command, writeToLog, displayCurrentLocation, updat
             break;
 
         case "inventory":
-            writeToLog("Your inventory is now displayed on the side panel.", "info");
+            writeToLog("Your inventory is displayed on the side panel.", "info");
             break;
 
         case "attack":
             if (player.isFighting) {
-                handleCombat(writeToLog, updateHealthDisplay, displayCurrentLocation, toggleCombatButtons);
+                handleCombatTurn(
+                    { type: "attack" },
+                    player.currentEnemy,
+                    writeToLog,
+                    updateHealthDisplay,
+                    displayCurrentLocation,
+                    toggleCombatUI,
+                    updateInventoryList,
+                    updateExitList
+                );
             } else {
                 writeToLog("There is nothing to attack here.", "error");
             }
             break;
 
-        default:
-            writeToLog("I don't understand that command. Available commands: look, go [direction], take [item], use [item], inventory, attack.", "error");
+        case "flee":
+            if (player.isFighting) {
+                handleCombatTurn(
+                    { type: "flee" },
+                    player.currentEnemy,
+                    writeToLog,
+                    updateHealthDisplay,
+                    displayCurrentLocation,
+                    toggleCombatUI,
+                    updateInventoryList,
+                    updateExitList
+                );
+            } else {
+                writeToLog("There is nothing to flee from.", "error");
+            }
             break;
     }
 }
 
-// Combat Logic
-function handleCombat(writeToLog, updateHealthDisplay, displayCurrentLocation, toggleCombatButtons) {
-    const enemy = player.currentEnemy;
+export function handleCombatTurn(
+    action,
+    enemy,
+    writeToLog,
+    updateHealthDisplay,
+    displayCurrentLocation,
+    toggleCombatUI,
+    updateInventoryList,
+    updateExitList
+) {
+    if (!enemy || !player.isFighting) return;
 
-    const playerDamage = Math.floor(Math.random() * 15) + 5;
-    enemy.health -= playerDamage;
-    writeToLog(`You attack the ${enemy.name} and deal ${playerDamage} damage!`, "info");
+    switch (action.type || action) {
+        case "attack":
+            const playerDamage = Math.max(0, player.attackPower - (enemy.defense || 0) + Math.floor(Math.random() * 5));
+            enemy.health -= playerDamage;
+            writeToLog(`You strike the ${enemy.name} for ${playerDamage} damage!`, "info");
 
-    if (enemy.health <= 0) {
-        writeToLog(`You have defeated the ${enemy.name}!`, "info");
-        player.isFighting = false;
-        locations[player.location].enemy = null;
-        player.currentEnemy = null;
-        updateHealthDisplay();
-        toggleCombatButtons(false);
-        displayCurrentLocation();
-        return;
+            if (enemy.health <= 0) {
+                winCombat(enemy, writeToLog, updateHealthDisplay, displayCurrentLocation, toggleCombatUI, updateExitList);
+                return;
+            }
+
+            enemyTurn(enemy, writeToLog, updateHealthDisplay);
+            break;
+
+        case "flee":
+            if (Math.random() < 0.5) {
+                writeToLog("You successfully fled!", "info");
+                player.isFighting = false;
+                toggleCombatUI(false);
+                displayCurrentLocation();
+            } else {
+                writeToLog("You failed to escape!", "error");
+                enemyTurn(enemy, writeToLog, updateHealthDisplay);
+            }
+            break;
+
+        case "useItem": {
+            const itemName = action.item;
+            if (items[itemName] && typeof items[itemName].use === "function") {
+                items[itemName].use(player, locations, writeToLog, updateExitList, updateInventoryList);
+                writeToLog(`You used ${itemName}.`, "info");
+
+                if (enemy.health > 0) {
+                    enemyTurn(enemy, writeToLog, updateHealthDisplay);
+                }
+            } else {
+                writeToLog("That item can't be used right now.", "error");
+            }
+            break;
+        }
     }
 
-    const enemyDamage = Math.floor(Math.random() * 10) + 3;
+    updateHealthDisplay();
+}
+
+export function enemyTurn(enemy, writeToLog, updateHealthDisplay) {
+    const enemyDamage = Math.max(0, (enemy.attackPower || 5) - player.defense + Math.floor(Math.random() * 3));
     player.health -= enemyDamage;
-    writeToLog(`The ${enemy.name} attacks you back, dealing ${enemyDamage} damage.`, "error");
+    writeToLog(`${enemy.name} attacks you for ${enemyDamage} damage!`, "error");
 
     if (player.health <= 0) {
-        writeToLog("You have been defeated! The cave becomes your final resting place.", "error");
-        toggleCombatButtons(false);
+        writeToLog("💀 You have been defeated!", "error");
+        player.isFighting = false;
     }
     updateHealthDisplay();
+}
+
+export function winCombat(enemy, writeToLog, updateHealthDisplay, displayCurrentLocation, toggleCombatUI, updateExitList) {
+    writeToLog(`🎉 You defeated the ${enemy.name}!`, "info");
+    player.isFighting = false;
+    player.xp += enemy.xp || 10;
+    checkLevelUp(writeToLog);
+    locations[player.location].enemy = null;
+    player.currentEnemy = null;
+    updateHealthDisplay();
+    toggleCombatUI(false);
+    displayCurrentLocation();
+}
+
+export function checkLevelUp(writeToLog) {
+    const xpToLevel = player.level * 50;
+    if (player.xp >= xpToLevel) {
+        player.level++;
+        player.maxHealth += 20;
+        player.health = player.maxHealth;
+        player.attackPower += 5;
+        player.defense += 1;
+        player.xp -= xpToLevel;
+        writeToLog(`✨ You leveled up! Now level ${player.level}. Stats increased.`, "info");
+    }
 }
