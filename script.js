@@ -1,11 +1,11 @@
 // This is the main game script that handles the UI and event listeners.
 import { player } from "./player.js";
 import { locations } from "./locations.js";
-import { handleCommand } from "./actions.js";
+import { handleCommand, handleCombatTurn } from "./actions.js";
 import { items } from './items.js';
 
 // Global variables for DOM elements, initialized on window load.
-let gameLog, commandInput, submitButton, attackButton, exitList, inventoryList, playerHealthEl, enemyHealthEl, enemyHealthContainer;
+let gameLog, commandInput, submitButton, attackButton, useItemButton, fleeButton, exitList, inventoryList, playerHealthEl, enemyHealthEl, enemyHealthContainer;
 
 // Function to write messages to the game log
 function writeToLog(message, type = "prompt") {
@@ -54,6 +54,9 @@ function updateInventoryList() {
 
 // Function to update the health bars
 function updateHealthDisplay() {
+    document.getElementById("player-level").textContent = `Level: ${player.level}`;
+    document.getElementById("player-xp").textContent = `XP: ${player.xp}`;
+
     playerHealthEl.style.width = `${Math.max(0, player.health)}%`;
     playerHealthEl.textContent = `${Math.max(0, player.health)} HP`;
 
@@ -69,13 +72,16 @@ function updateHealthDisplay() {
     }
 }
 
-// Function to toggle between the regular "Go" and "Attack" buttons
+// Function to toggle between the regular "Go" and combat options
 function toggleCombatButtons(isFighting) {
+    const submitButton = document.getElementById("submit-button");
+    const combatOptions = document.getElementById("combat-options");
+
     if (isFighting) {
-        attackButton.style.display = 'block';
+        combatOptions.style.display = 'flex';
         submitButton.style.display = 'none';
     } else {
-        attackButton.style.display = 'none';
+        combatOptions.style.display = 'none';
         submitButton.style.display = 'block';
     }
 }
@@ -117,9 +123,19 @@ function setupEventListeners() {
             commandInput.value = "";
         }
     });
-    
+
     attackButton.addEventListener("click", () => {
-        handleCommand("attack", writeToLog, displayCurrentLocation, updateExitList, updateInventoryList, updateHealthDisplay, toggleCombatButtons);
+        handleCombatTurn("attack", player.currentEnemy, writeToLog, updateHealthDisplay, displayCurrentLocation, toggleCombatButtons, updateInventoryList, updateExitList);
+        commandInput.value = "";
+    });
+
+    useItemButton.addEventListener("click", () => {
+        handleCombatTurn("useItem", player.currentEnemy, writeToLog, updateHealthDisplay, displayCurrentLocation, toggleCombatButtons, updateInventoryList, updateExitList);
+        commandInput.value = "";
+    });
+
+    fleeButton.addEventListener("click", () => {
+        handleCombatTurn("flee", player.currentEnemy, writeToLog, updateHealthDisplay, displayCurrentLocation, toggleCombatButtons, updateInventoryList, updateExitList);
         commandInput.value = "";
     });
 
@@ -140,13 +156,15 @@ window.onload = () => {
     gameLog = document.getElementById("game-log");
     commandInput = document.getElementById("command-input");
     submitButton = document.getElementById("submit-button");
-    attackButton = document.getElementById("attack-button");
+    attackButton = document.getElementById("attack-btn");
+    useItemButton = document.getElementById("use-item-btn");
+    fleeButton = document.getElementById("flee-btn");
     exitList = document.getElementById("exit-list");
     inventoryList = document.getElementById("inventory-list");
     playerHealthEl = document.getElementById("player-health-bar");
     enemyHealthEl = document.getElementById("enemy-health-bar");
     enemyHealthContainer = document.getElementById("enemy-health-container");
-    
+
     writeToLog("Welcome to 'The Lost Artifacts'!", "info");
     writeToLog("Type 'look' to see your surroundings. Commands: go [direction], take [item], use [item], inventory, attack.", "info");
     displayCurrentLocation();
