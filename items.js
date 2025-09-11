@@ -45,7 +45,7 @@ export const items = {
     "an ancient scroll": {
         description: "A scroll with mysterious runes. They shimmer faintly.",
         use: (player, locations, writeToLog) => {
-            writeToLog("The scroll whispers secrets of forgotten times. You feel wiser.", "info");
+            writeToLog("Hi pookie i am always thinking about you kisses kisses and hugs .", "info");
             return "utility";
         }
     },
