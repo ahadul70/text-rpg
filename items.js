@@ -1,5 +1,5 @@
 export const items = {
-    "a faded map": {
+    "a map": {
         description: "An old, worn map with faint markings.",
         use: (player, locations, writeToLog, updateExitList) => {
             if (!locations.caveEntrance.exits.west) {

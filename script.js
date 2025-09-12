@@ -16,6 +16,10 @@ function writeToLog(message, type = "prompt") {
     gameLog.scrollTop = gameLog.scrollHeight;
 }
 
+
+
+
+
 // Function to update the available exits list
 function updateExitList() {
     const currentLocation = locations[player.location];
